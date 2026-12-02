@@ -50,6 +50,7 @@ class CatalogController < ApplicationController
     config.show.display_type_field = "format"
     config.show.document_component = Geoblacklight::DocumentComponent
     config.show.sidebar_component = Geoblacklight::Document::SidebarComponent
+    config.show.open_graph_presenter = Geoblacklight::OpenGraphPresenter
     config.header_component = Geoblacklight::HeaderComponent
 
     # solr fields that will be treated as facets by the blacklight application
