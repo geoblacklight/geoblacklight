@@ -29,7 +29,7 @@ RSpec.describe Geoblacklight::BboxItemPresenter, type: :presenter do
 
       it "translates the bbox into some nice, human-readable html" do
         expect(Capybara.string(presenter.label))
-          .to have_text("-160 -80 120 70")
+          .to have_text("160°W 80°S 120°E 70°N")
       end
     end
   end

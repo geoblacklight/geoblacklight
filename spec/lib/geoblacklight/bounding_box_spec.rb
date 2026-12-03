@@ -32,6 +32,42 @@ RSpec.describe Geoblacklight::BoundingBox do
       )
     end
   end
+  describe "#to_decimal_degrees" do
+    it "rounds each coordinate to three decimal places with a degree symbol and hemisphere" do
+      box = described_class.new(-18.97461025478958, 10.024127812187103, 25.1236, 40.0004)
+      expect(box.to_decimal_degrees).to eq "18.975°W 10.024°N 25.124°E 40°N"
+    end
+
+    it "accepts string coordinates" do
+      box = described_class.new("-71.99951", "-42.016666", "-70.5", "42.99951")
+      expect(box.to_decimal_degrees).to eq "72°W 42.017°S 70.5°W 43°N"
+    end
+
+    it "drops trailing zeros" do
+      box = described_class.new(-100.1, 10.25, 100, 20.0)
+      expect(box.to_decimal_degrees).to eq "100.1°W 10.25°N 100°E 20°N"
+    end
+
+    it "leaves off the hemisphere for coordinates that round to zero" do
+      box = described_class.new(-0.0004, 0, 180, 90)
+      expect(box.to_decimal_degrees).to eq "0° 0° 180°E 90°N"
+    end
+
+    it "supports a different precision" do
+      box = described_class.new(-18.97461025478958, 10.024127812187103, 25.1036, 40)
+      expect(box.to_decimal_degrees(precision: 2)).to eq "18.97°W 10.02°N 25.1°E 40°N"
+    end
+
+    it "keeps zeros in whole numbers when rounding to zero places" do
+      box = described_class.new(-100.4, 10, 25.6, 40)
+      expect(box.to_decimal_degrees(precision: 0)).to eq "100°W 10°N 26°E 40°N"
+    end
+
+    it "falls back to the Solr rectangle syntax for non-numeric coordinates" do
+      box = described_class.new("west", "-80", "120", "70")
+      expect(box.to_decimal_degrees).to eq "west -80 120 70"
+    end
+  end
   describe "#from_rectangle" do
     let(:example_box) { described_class.from_rectangle("-160 -80 120 70") }
     it "parses and creates a Geoblacklight::BoundingBox from a Solr lat-lon" do

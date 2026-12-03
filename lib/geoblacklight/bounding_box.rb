@@ -28,6 +28,26 @@ module Geoblacklight
       "#{west} #{south} #{east} #{north}"
     end
 
+    ##
+    # Returns a human-readable version of the bounding box as "W S E N" in
+    # decimal degrees with a hemisphere, rounded to at most a given number of
+    # places, e.g. "18.975°W 10.024°N 25.1°E 40°N"
+    # Falls back to the Solr rectangle syntax if a coordinate isn't numeric.
+    # @param [Integer] precision number of places after the decimal point
+    # @return [String]
+    def to_decimal_degrees(precision: 3)
+      coordinates = [west, south, east, north].map { |coordinate| Float(coordinate, exception: false) }
+      return to_param if coordinates.any?(&:nil?)
+
+      w, s, e, n = coordinates
+      [
+        format_coordinate(w, precision, "E", "W"),
+        format_coordinate(s, precision, "N", "S"),
+        format_coordinate(e, precision, "E", "W"),
+        format_coordinate(n, precision, "N", "S")
+      ].join(" ")
+    end
+
     # Output a GeoJSON representation of the bounding box
     def to_geojson
       {
@@ -63,5 +83,24 @@ module Geoblacklight
     private
 
     attr_reader :west, :south, :east, :north
+
+    # Round before picking the hemisphere so that a coordinate that rounds to
+    # zero gets none, e.g. "0°" rather than "0°W". Trailing zeros are dropped,
+    # but only after a decimal point, so that "100" stays "100".
+    def format_coordinate(coordinate, precision, positive, negative)
+      rounded = coordinate.round(precision)
+      hemisphere = if rounded.zero?
+        ""
+      elsif rounded.negative?
+        negative
+      else
+        positive
+      end
+
+      number = format("%.#{precision}f", rounded.abs)
+      number = number.sub(/\.?0+\z/, "") if precision.positive?
+
+      "#{number}°#{hemisphere}"
+    end
   end
 end
