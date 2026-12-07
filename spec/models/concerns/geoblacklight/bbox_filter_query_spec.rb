@@ -67,39 +67,71 @@ RSpec.describe Geoblacklight::BboxFilterQuery do
 
   describe "#relevancy_boost" do
     let(:relevancy_boost) { result.last }
-    it "returns a relevancy_boost" do
-      expect(relevancy_boost[:bq].to_s).to include("IsWithin")
-    end
 
-    context "with overlap boost" do
-      before do
-        facet_config.overlap_boost = 2
+    context "with default harmonic_mean strategy" do
+      it "applies a Harmonic Mean spatial_score via multiplicative boost" do
+        expect(relevancy_boost[:boost]).to eq(["$spatial_score"])
+        expect(relevancy_boost[:spatial_score]).to include("div(product(2,")
+        expect(relevancy_boost).not_to have_key(:bq)
       end
 
-      it "applies overlapRatio" do
-        expect(relevancy_boost[:bf].to_s).to include("$overlap^2")
-      end
-    end
-
-    context "without an overlap boost" do
-      before do
-        facet_config.overlap_boost = nil
-      end
-
-      it "does not apply overlapRatio" do
-        expect(relevancy_boost).not_to have_key(:overlap)
+      it "preserves existing boost parameters" do
+        solr_params[:boost] = ["existing_boost"]
+        expect(relevancy_boost[:boost]).to eq(["existing_boost", "$spatial_score"])
       end
     end
 
-    context "when local boost parameter is present" do
+    context "with intersection_area strategy" do
       before do
-        solr_params[:bf] = ["local_boost^5"]
-        facet_config.overlap_boost = 2
+        facet_config.spatial_scoring_strategy = "intersection_area"
       end
 
-      it "appends overlap and includes the local boost" do
-        expect(relevancy_boost[:bf].to_s).to include("$overlap^2")
-        expect(relevancy_boost[:bf].to_s).to include("local_boost^5")
+      it "applies a raw spherical intersection-area spatial_score via boost" do
+        expect(relevancy_boost[:boost]).to eq(["$spatial_score"])
+        expect(relevancy_boost[:spatial_score]).to start_with("product(")
+        expect(relevancy_boost[:spatial_score]).not_to include("div(product(2,")
+      end
+    end
+
+    context "with legacy strategy" do
+      before do
+        facet_config.spatial_scoring_strategy = "legacy"
+      end
+
+      it "returns an IsWithin bq relevancy_boost" do
+        expect(relevancy_boost[:bq].to_s).to include("IsWithin")
+      end
+
+      context "with overlap boost" do
+        before do
+          facet_config.overlap_boost = 2
+        end
+
+        it "applies overlapRatio" do
+          expect(relevancy_boost[:bf].to_s).to include("$overlap^2")
+        end
+      end
+
+      context "without an overlap boost" do
+        before do
+          facet_config.overlap_boost = nil
+        end
+
+        it "does not apply overlapRatio" do
+          expect(relevancy_boost).not_to have_key(:overlap)
+        end
+      end
+
+      context "when local boost parameter is present" do
+        before do
+          solr_params[:bf] = ["local_boost^5"]
+          facet_config.overlap_boost = 2
+        end
+
+        it "appends overlap and includes the local boost" do
+          expect(relevancy_boost[:bf].to_s).to include("$overlap^2")
+          expect(relevancy_boost[:bf].to_s).to include("local_boost^5")
+        end
       end
     end
   end

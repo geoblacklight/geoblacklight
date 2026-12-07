@@ -83,6 +83,21 @@ RSpec.describe Geoblacklight::Configuration::SettingsBuilder do
       let(:settings) { {} }
       it "fall back to the Configuration defaults" do
         expect(config.institution).to eq("Stanford")
+        expect(config.spatial_scoring_strategy).to eq("harmonic_mean")
+      end
+    end
+
+    describe "spatial_scoring_strategy" do
+      it "reads lowercase spatial_scoring_strategy" do
+        result = described_class.new(settings: {spatial_scoring_strategy: "intersection_area"}).build
+        expect(result.spatial_scoring_strategy).to eq("intersection_area")
+      end
+
+      it "reads uppercase SPATIAL_SCORING_STRATEGY for backwards compatibility" do
+        allow(Geoblacklight::Deprecation).to receive(:warn)
+        result = described_class.new(settings: {SPATIAL_SCORING_STRATEGY: "legacy"}).build
+        expect(result.spatial_scoring_strategy).to eq("legacy")
+        expect(Geoblacklight::Deprecation).to have_received(:warn).with(a_string_matching(/SPATIAL_SCORING_STRATEGY/i))
       end
     end
 

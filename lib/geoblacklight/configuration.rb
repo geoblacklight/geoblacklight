@@ -6,10 +6,17 @@ module Geoblacklight
     # ArcGIS Online Base URL
     attribute :arcgis_base_url, :string, default: "https://www.arcgis.com/apps/mapviewer/index.html"
 
-    # The bq boost value for spatial search matches within a bounding box
+    # Spatial search ranking strategy:
+    # - "harmonic_mean" (default): normalized [0, 1] Harmonic Mean (F1) of
+    #   spatial precision and recall, S(Q, D) = 2 * A(Q ∩ D) / (A(Q) + A(D))
+    # - "intersection_area": raw spherical intersection area A(Q ∩ D) in km^2
+    # - "legacy": GeoBlacklight IsWithin bq boost + Solr overlapRatio bf boost
+    attribute :spatial_scoring_strategy, :string, default: "harmonic_mean"
+
+    # The bq boost value for spatial search matches within a bounding box (legacy strategy)
     attribute :bbox_within_boost, :string, default: "10"
 
-    # The bf boost value for overlap ratio
+    # The bf boost value for overlap ratio (legacy strategy)
     attribute :overlap_ratio_boost, :string, default: "2"
 
     # Institution deployed at

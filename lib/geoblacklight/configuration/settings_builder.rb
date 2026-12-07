@@ -14,6 +14,7 @@ module Geoblacklight
       def build
         @configuration.tap do |config|
           assign(config, :arcgis_base_url, settings.ARCGIS_BASE_URL)
+          assign(config, :spatial_scoring_strategy, settings.SPATIAL_SCORING_STRATEGY)
           assign(config, :bbox_within_boost, settings.BBOX_WITHIN_BOOST)
           assign(config, :overlap_ratio_boost, settings.OVERLAP_RATIO_BOOST)
           assign(config, :display_notes_shown, build_display_notes)

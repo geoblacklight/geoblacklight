@@ -55,16 +55,18 @@ RSpec.describe "Search results", type: :request do
     )
   end
 
-  it "uses overlap ratio to rank partially overlapping bounding boxes" do
-    allow(Settings).to receive(:OVERLAP_RATIO_BOOST).and_return(200)
-
+  it "uses Harmonic Mean spatial overlap to rank partially overlapping bounding boxes" do
     get search_catalog_path(
       bbox: "-83.750499 40.41709 -74.368175 47.963663",
       f: {Geoblacklight.configuration.fields.provider => ["Cornell"]}
     )
 
-    expect(result_ids.last).to eq("cugir-007741")
+    # Under Harmonic Mean scoring, statewide NY DEM layers rank first ahead of
+    # Adirondack Park (cugir-007741), while the much smaller Tompkins County
+    # layer (cugir-007879) ranks last rather than being boosted by IsWithin^10.
+    expect(result_ids.last).to eq("cugir-007879")
     expect(result_ids.index("cugir-008186")).to be < result_ids.index("cugir-007741")
     expect(result_ids.index("cugir-008186-no-downloadurl")).to be < result_ids.index("cugir-007741")
+    expect(result_ids.index("cugir-007741")).to be < result_ids.index("cugir-007879")
   end
 end

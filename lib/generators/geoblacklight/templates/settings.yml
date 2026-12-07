@@ -12,10 +12,13 @@
 # # ArcGIS Online Base URL
 # arcgis_base_url: "https://www.arcgis.com/apps/mapviewer/index.html"
 
-# # The bq boost value for spatial search matches within a bounding box
+# # Spatial search ranking strategy: "harmonic_mean" (default), "intersection_area", or "legacy"
+# spatial_scoring_strategy: "harmonic_mean"
+
+# # The bq boost value for spatial search matches within a bounding box (legacy strategy)
 # bbox_within_boost: "10"
 
-# # The bf boost value for overlap ratio
+# # The bf boost value for overlap ratio (legacy strategy)
 # overlap_ratio_boost: "2"
 
 # # Services the item viewer should send cookies to when previewing restricted data a reader is
