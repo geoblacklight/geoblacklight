@@ -28,6 +28,43 @@ module Geoblacklight
       "#{west} #{south} #{east} #{north}"
     end
 
+    # Numeric bounding coordinates in decimal degrees
+    def min_x = Float(west)
+
+    def max_x = Float(east)
+
+    def min_y = Float(south)
+
+    def max_y = Float(north)
+
+    ##
+    # Splits bounding boxes crossing the antimeridian (min_x > max_x) into two
+    # standard [west, east, north, south] segments on [-180, 180].
+    # @return [Array<Array<Float>>]
+    def antimeridian_segments
+      if min_x <= max_x
+        [[min_x, max_x, max_y, min_y]]
+      else
+        [
+          [min_x, 180.0, max_y, min_y],
+          [-180.0, max_x, max_y, min_y]
+        ]
+      end
+    end
+
+    ##
+    # Spherical rectangle area in degree-longitude * delta(sin(latitude)) units.
+    # Proportional to true WGS84 spherical surface area (km^2 = value * (pi/180) * R^2);
+    # the proportionality constant cancels identically in normalized area ratios.
+    # @return [Float]
+    def spherical_area_units
+      antimeridian_segments.sum do |w, e, n, s|
+        dlon = [e - w, 0.0].max
+        dsin = [Math.sin(n * Math::PI / 180.0) - Math.sin(s * Math::PI / 180.0), 0.0].max
+        dlon * dsin
+      end
+    end
+
     ##
     # Returns a human-readable version of the bounding box as "W S E N" in
     # decimal degrees with a hemisphere, rounded to at most a given number of

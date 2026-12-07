@@ -78,4 +78,35 @@ RSpec.describe Geoblacklight::BoundingBox do
       expect { described_class.from_rectangle("-160 -80 120") }.to raise_error Geoblacklight::Exceptions::WrongBoundingBoxFormat
     end
   end
+
+  describe "numeric coordinates and spherical area helpers" do
+    it "exposes min_x, max_x, min_y, and max_y as floats" do
+      box = described_class.new("-124.4", "32.55", "-114.2", "42.0")
+      expect([box.min_x, box.max_x, box.min_y, box.max_y]).to eq([-124.4, -114.2, 32.55, 42.0])
+    end
+
+    it "returns a single segment for standard bounding boxes" do
+      box = described_class.new(-124.4, 32.55, -114.2, 42.0)
+      expect(box.antimeridian_segments).to eq([[-124.4, -114.2, 42.0, 32.55]])
+    end
+
+    it "splits antimeridian-crossing bounding boxes into two segments" do
+      box = described_class.new(150.0, -20.0, -140.0, 50.0)
+      expect(box.antimeridian_segments).to eq([
+        [150.0, 180.0, 50.0, -20.0],
+        [-180.0, -140.0, 50.0, -20.0]
+      ])
+    end
+
+    it "computes spherical area units accurately for standard and antimeridian boxes" do
+      standard = described_class.new(0, 0, 10, 30)
+      expect(standard.spherical_area_units).to be_within(1e-9).of(10.0 * Math.sin(30.0 * Math::PI / 180.0))
+
+      antimeridian = described_class.new(170, 0, -170, 30)
+      expect(antimeridian.spherical_area_units).to be_within(1e-9).of(20.0 * Math.sin(30.0 * Math::PI / 180.0))
+
+      point = described_class.new(-120, 35, -120, 35)
+      expect(point.spherical_area_units).to eq(0.0)
+    end
+  end
 end
