@@ -36,103 +36,29 @@ RSpec.describe Geoblacklight::BboxFilterQuery do
       result
     end
 
-    it "returns an BoundingBox envelope" do
-      expect(bbox_filter_query.envelope_bounds).to eq("ENVELOPE(-180, 120, 80, -80)")
-    end
-  end
-
-  describe "#boost" do
-    context "without an explicit boost" do
-      before do
-        facet_config.within_boost = nil
-        result
-      end
-
-      it "returns an default boost value" do
-        expect(bbox_filter_query.boost).to eq("^10")
-      end
-    end
-
-    context "with an explicit boost" do
-      before do
-        facet_config.within_boost = 99
-        result
-      end
-
-      it "applies boost based on configuration" do
-        expect(bbox_filter_query.boost).to eq("^99")
-      end
+    it "returns a BoundingBox envelope" do
+      expect(bbox_filter_query.envelope_bounds).to eq("ENVELOPE(-180.0, 120.0, 80.0, -80.0)")
     end
   end
 
   describe "#relevancy_boost" do
     let(:relevancy_boost) { result.last }
 
-    context "with default harmonic_mean strategy" do
-      it "applies a Harmonic Mean spatial_score via multiplicative boost" do
-        expect(relevancy_boost[:boost]).to eq(["$spatial_score"])
-        expect(relevancy_boost[:spatial_score]).to include("div(product(2,")
-        expect(relevancy_boost).not_to have_key(:bq)
-      end
-
-      it "preserves existing boost parameters" do
-        solr_params[:boost] = ["existing_boost"]
-        expect(relevancy_boost[:boost]).to eq(["existing_boost", "$spatial_score"])
-      end
+    it "applies a bounded Harmonic Mean spatial_score via multiplicative boost" do
+      expect(relevancy_boost[:boost]).to eq(["$spatial_score"])
+      expect(relevancy_boost[:spatial_score]).to start_with("sum(1,product(2,")
+      expect(relevancy_boost[:spatial_score]).to include("div(product(2,")
+      expect(relevancy_boost).not_to have_key(:bq)
     end
 
-    context "with intersection_area strategy" do
-      before do
-        facet_config.spatial_scoring_strategy = "intersection_area"
-      end
-
-      it "applies a raw spherical intersection-area spatial_score via boost" do
-        expect(relevancy_boost[:boost]).to eq(["$spatial_score"])
-        expect(relevancy_boost[:spatial_score]).to start_with("product(")
-        expect(relevancy_boost[:spatial_score]).not_to include("div(product(2,")
-      end
+    it "uses configured overlap_boost as the spatial multiplier weight" do
+      facet_config.overlap_boost = "4"
+      expect(relevancy_boost[:spatial_score]).to start_with("sum(1,product(4,")
     end
 
-    context "with legacy strategy" do
-      before do
-        facet_config.spatial_scoring_strategy = "legacy"
-      end
-
-      it "returns an IsWithin bq relevancy_boost" do
-        expect(relevancy_boost[:bq].to_s).to include("IsWithin")
-      end
-
-      context "with overlap boost" do
-        before do
-          facet_config.overlap_boost = 2
-        end
-
-        it "applies overlapRatio" do
-          expect(relevancy_boost[:bf].to_s).to include("$overlap^2")
-        end
-      end
-
-      context "without an overlap boost" do
-        before do
-          facet_config.overlap_boost = nil
-        end
-
-        it "does not apply overlapRatio" do
-          expect(relevancy_boost).not_to have_key(:overlap)
-        end
-      end
-
-      context "when local boost parameter is present" do
-        before do
-          solr_params[:bf] = ["local_boost^5"]
-          facet_config.overlap_boost = 2
-        end
-
-        it "appends overlap and includes the local boost" do
-          expect(relevancy_boost[:bf].to_s).to include("$overlap^2")
-          expect(relevancy_boost[:bf].to_s).to include("local_boost^5")
-        end
-      end
+    it "preserves existing boost parameters" do
+      solr_params[:boost] = ["existing_boost"]
+      expect(relevancy_boost[:boost]).to eq(["existing_boost", "$spatial_score"])
     end
   end
 

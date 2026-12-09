@@ -2,22 +2,23 @@
 
 module Geoblacklight
   ##
-  # Builds native Apache Solr 9 function query expressions for spatial overlap
-  # scoring using the DoublePointField docValues sub-fields automatically
-  # indexed by Solr's BBoxField (e.g., solr_bboxtype__minX/maxX/minY/maxY).
+  # Builds native Apache Solr 9 function query expressions for Harmonic Mean (F1)
+  # spatial overlap scoring using the DoublePointField docValues sub-fields
+  # automatically indexed by Solr's BBoxField (e.g., solr_bboxtype__minX/maxX/minY/maxY).
   #
-  # Supports two area-based spatial scoring modes:
-  # - Intersection area (Phase 2 baseline): raw spherical intersection area
-  #   A(Q ∩ D) in square kilometers.
-  # - Harmonic Mean / F1 (Phase 3 target): normalized similarity score on [0, 1]
-  #   defined as S(Q, D) = 2 * P * R / (P + R) = 2 * A(Q ∩ D) / (A(Q) + A(D)),
-  #   where R = A(Q ∩ D) / A(Q) is spatial recall and P = A(Q ∩ D) / A(D) is
-  #   spatial precision. Returns 0 for disjoint shapes and 1 for identical extents.
+  # The spatial similarity score on [0, 1] is defined as:
+  #   F1(Q, D) = 2 * P * R / (P + R) = 2 * A(Q ∩ D) / (A(Q) + A(D))
+  # where R = A(Q ∩ D) / A(Q) is spatial recall and P = A(Q ∩ D) / A(D) is
+  # spatial precision. Returns 0 for disjoint shapes and 1 for identical extents.
+  #
+  # When combined with edismax keyword queries via multiplicative `boost`,
+  # #boost_function wraps F1 as `1 + weight * F1` (default weight: 2.0, range [1, 3]).
+  # Because this affine transform is strictly monotonic in F1, map-only (*:*)
+  # queries preserve exact Harmonic Mean ordering while keyword + bbox searches
+  # prevent very small, global, or zero-area point documents from being crushed
+  # by extreme F1 ratios.
   class SpatialOverlapQuery
-    # Mean WGS84 Earth radius in kilometers, used to scale unit spherical area
-    # into square kilometers for raw intersection-area scoring.
-    EARTH_RADIUS_KM = 6371.0088
-    DEG_SIN_TO_KM2 = (Math::PI / 180.0) * (EARTH_RADIUS_KM**2)
+    DEFAULT_BOOST_WEIGHT = 2.0
 
     # @param bounding_box [Geoblacklight::BoundingBox] query bounding box Q
     # @param overlap_field [String] Solr BBoxField name (default: "solr_bboxtype")
@@ -27,17 +28,9 @@ module Geoblacklight
     end
 
     ##
-    # Returns a Solr function query computing the spherical intersection area
-    # A(Q ∩ D) in square kilometers between the query box Q and each document D.
-    # @return [String]
-    def intersection_area_function
-      format("product(%.10f,%s)", DEG_SIN_TO_KM2, intersection_area_expr)
-    end
-
-    ##
     # Returns a Solr function query computing the normalized Harmonic Mean (F1)
     # spatial similarity score on [0, 1]:
-    #   S(Q, D) = 2 * A(Q ∩ D) / (A(Q) + A(D))
+    #   F1(Q, D) = 2 * A(Q ∩ D) / (A(Q) + A(D))
     #
     # If both Q and D have zero area (identical point match passing the
     # Intersects filter), returns 1 to avoid division by zero.
@@ -46,6 +39,17 @@ module Geoblacklight
       q_area = format("%.15f", bounding_box.spherical_area_units)
       denom = "sum(#{q_area},#{document_area_expr})"
       "if(gt(#{denom},0),div(product(2,#{intersection_area_expr}),#{denom}),1)"
+    end
+
+    ##
+    # Returns a bounded multiplicative boost function query `1 + weight * F1`
+    # on [1, 1 + weight]. Strictly monotonic in F1 for map-only queries, while
+    # bounding spatial impact on combined keyword + bbox queries so strong text
+    # matches on global, small, or point documents are not zeroed out.
+    # @param weight [Numeric, String] spatial boost multiplier (default: 2.0)
+    # @return [String]
+    def boost_function(weight: DEFAULT_BOOST_WEIGHT)
+      format("sum(1,product(%g,%s))", Float(weight), harmonic_mean_function)
     end
 
     private

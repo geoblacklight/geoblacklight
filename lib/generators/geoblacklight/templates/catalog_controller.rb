@@ -101,7 +101,6 @@ class CatalogController < ApplicationController
       item_presenter: Geoblacklight::BboxItemPresenter,
       filter_class: Geoblacklight::BboxFilterField,
       filter_query_builder: Geoblacklight::BboxFilterQuery,
-      spatial_scoring_strategy: gbl_config.spatial_scoring_strategy,
       within_boost: gbl_config.bbox_within_boost,
       overlap_boost: gbl_config.overlap_ratio_boost,
       overlap_field: field_config.overlap_field,

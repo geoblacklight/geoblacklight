@@ -4,17 +4,19 @@ module Geoblacklight
   ##
   # Transforms and parses a bounding box for various formats
   class BoundingBox
+    attr_reader :west, :south, :east, :north
+
     ##
     # @param [String, Integer, Float] west
     # @param [String, Integer, Float] south
     # @param [String, Integer, Float] east
     # @param [String, Integer, Float] north
+    # @raise [Geoblacklight::Exceptions::WrongBoundingBoxFormat] if any coordinate is not a finite number
     def initialize(west, south, east, north)
-      @west = west
-      @south = south
-      @east = east
-      @north = north
-      # TODO: check for valid Geometry and raise if not
+      @west = parse_coordinate(west)
+      @south = parse_coordinate(south)
+      @east = parse_coordinate(east)
+      @north = parse_coordinate(north)
     end
 
     ##
@@ -28,26 +30,17 @@ module Geoblacklight
       "#{west} #{south} #{east} #{north}"
     end
 
-    # Numeric bounding coordinates in decimal degrees
-    def min_x = Float(west)
-
-    def max_x = Float(east)
-
-    def min_y = Float(south)
-
-    def max_y = Float(north)
-
     ##
-    # Splits bounding boxes crossing the antimeridian (min_x > max_x) into two
+    # Splits bounding boxes crossing the antimeridian (west > east) into two
     # standard [west, east, north, south] segments on [-180, 180].
     # @return [Array<Array<Float>>]
     def antimeridian_segments
-      if min_x <= max_x
-        [[min_x, max_x, max_y, min_y]]
+      if west <= east
+        [[west, east, north, south]]
       else
         [
-          [min_x, 180.0, max_y, min_y],
-          [-180.0, max_x, max_y, min_y]
+          [west, 180.0, north, south],
+          [-180.0, east, north, south]
         ]
       end
     end
@@ -69,19 +62,14 @@ module Geoblacklight
     # Returns a human-readable version of the bounding box as "W S E N" in
     # decimal degrees with a hemisphere, rounded to at most a given number of
     # places, e.g. "18.975°W 10.024°N 25.1°E 40°N"
-    # Falls back to the Solr rectangle syntax if a coordinate isn't numeric.
     # @param [Integer] precision number of places after the decimal point
     # @return [String]
     def to_decimal_degrees(precision: 3)
-      coordinates = [west, south, east, north].map { |coordinate| Float(coordinate, exception: false) }
-      return to_param if coordinates.any?(&:nil?)
-
-      w, s, e, n = coordinates
       [
-        format_coordinate(w, precision, "E", "W"),
-        format_coordinate(s, precision, "N", "S"),
-        format_coordinate(e, precision, "E", "W"),
-        format_coordinate(n, precision, "N", "S")
+        format_coordinate(west, precision, "E", "W"),
+        format_coordinate(south, precision, "N", "S"),
+        format_coordinate(east, precision, "E", "W"),
+        format_coordinate(north, precision, "N", "S")
       ].join(" ")
     end
 
@@ -91,11 +79,11 @@ module Geoblacklight
         "type" => "Polygon",
         "coordinates" => [
           [
-            [west.to_f, south.to_f],
-            [west.to_f, north.to_f],
-            [east.to_f, north.to_f],
-            [east.to_f, south.to_f],
-            [west.to_f, south.to_f]
+            [west, south],
+            [west, north],
+            [east, north],
+            [east, south],
+            [west, south]
           ]
         ]
       }.to_json
@@ -119,7 +107,16 @@ module Geoblacklight
 
     private
 
-    attr_reader :west, :south, :east, :north
+    def parse_coordinate(value)
+      coordinate = Float(value)
+      unless coordinate.finite?
+        raise Geoblacklight::Exceptions::WrongBoundingBoxFormat, "Bounding box coordinates must be finite numbers"
+      end
+
+      coordinate
+    rescue ArgumentError, TypeError
+      raise Geoblacklight::Exceptions::WrongBoundingBoxFormat, "Bounding box coordinates must be numeric"
+    end
 
     # Round before picking the hemisphere so that a coordinate that rounds to
     # zero gets none, e.g. "0°" rather than "0°W". Trailing zeros are dropped,
