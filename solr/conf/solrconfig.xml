@@ -130,7 +130,7 @@
         gbl_resourceClass_tmi^9
         gbl_resourceType_tmi^9
         dct_identifier_tmi^10
-        id_ti^10
+        id^10
       </str>
       <str name="pf"><!-- phrase boost within result set -->
         text^1
@@ -147,7 +147,6 @@
         gbl_resourceClass_tmi^9
         gbl_resourceType_tmi^9
         dct_identifier_tmi^10
-        id_ti^10
       </str>
       <bool name="facet">true</bool>
       <int name="facet.mincount">1</int>
