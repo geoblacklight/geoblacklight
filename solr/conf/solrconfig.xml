@@ -125,8 +125,6 @@
         dct_spatial_tmi^5
         dct_temporal_tmi^5
         dct_title_ti^6
-        dct_accessRights_ti^7
-        dct_provider_ti^8
         gbl_resourceClass_tmi^9
         gbl_resourceType_tmi^9
         dct_identifier_tmi^10
@@ -142,8 +140,6 @@
         dct_spatial_tmi^5
         dct_temporal_tmi^5
         dct_title_ti^6
-        dct_accessRights_ti^7
-        dct_provider_ti^8
         gbl_resourceClass_tmi^9
         gbl_resourceType_tmi^9
         dct_identifier_tmi^10
