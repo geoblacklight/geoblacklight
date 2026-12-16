@@ -167,9 +167,25 @@
   <copyField source="gbl_resourceClass_sm" dest="gbl_resourceClass_tmi" maxChars="100"/>
   <copyField source="gbl_resourceType_sm"  dest="gbl_resourceType_tmi"  maxChars="1000"/>
 
-  <!-- core text search -->
-  <copyField source="*_s"                dest="text" />
-  <copyField source="*_sm"               dest="text" />
+  <!-- core text search: an explicit list rather than *_s / *_sm, so references,
+       rights, access and relationship fields don't match keyword searches -->
+  <copyField source="dct_title_s"          dest="text" />
+  <copyField source="dct_alternative_sm"   dest="text" />
+  <copyField source="dct_description_sm"   dest="text" />
+  <copyField source="dct_subject_sm"       dest="text" />
+  <copyField source="dcat_keyword_sm"      dest="text" />
+  <copyField source="dcat_theme_sm"        dest="text" />
+  <copyField source="dct_spatial_sm"       dest="text" />
+  <copyField source="dct_temporal_sm"      dest="text" />
+  <copyField source="dct_creator_sm"       dest="text" />
+  <copyField source="dct_publisher_sm"     dest="text" />
+  <copyField source="gbl_resourceClass_sm" dest="text" />
+  <copyField source="gbl_resourceType_sm"  dest="text" />
+  <copyField source="dct_identifier_sm"    dest="text" />
+  <copyField source="schema_provider_s"    dest="text" />
+  <copyField source="dct_format_s"         dest="text" />
+  <copyField source="dct_issued_s"         dest="text" />
+  <copyField source="gbl_displayNote_sm"   dest="text" />
 
   <!-- for sorting text fields -->
   <copyField source="schema_provider_s"   dest="schema_provider_sort"/>
