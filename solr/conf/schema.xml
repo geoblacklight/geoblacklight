@@ -160,7 +160,6 @@
   <copyField source="dct_temporal_sm"      dest="dct_temporal_tmi"     maxChars="10000"/>
   <copyField source="dct_creator_sm"       dest="dct_creator_tmi"      maxChars="1000"/>
   <copyField source="dct_description_sm"   dest="dct_description_tmi"  maxChars="10000"/>
-  <copyField source="dct_identifier_sm"    dest="dct_identifier_tmi"   maxChars="100"/>
   <copyField source="dct_publisher_sm"     dest="dct_publisher_tmi"    maxChars="1000"/>
   <copyField source="dct_subject_sm"       dest="dct_subject_tmi"      maxChars="10000"/>
   <copyField source="dct_title_s"          dest="dct_title_ti"         maxChars="1000"/>
