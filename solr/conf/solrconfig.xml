@@ -108,7 +108,7 @@
       <int name="indent">2</int>
       <str name="defType">edismax</str>
       <str name="echoParams">all</str>
-      <str name="mm">6&lt;-1 6&lt;90%</str>
+      <str name="mm">3&lt;-1 6&lt;80%</str>
       <int name="qs">1</int>
       <int name="ps">0</int>
       <float name="tie">0.01</float>
