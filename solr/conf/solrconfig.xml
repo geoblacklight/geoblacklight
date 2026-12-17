@@ -111,7 +111,7 @@
       <str name="mm">3&lt;-1 6&lt;80%</str>
       <int name="qs">1</int>
       <int name="ps">0</int>
-      <float name="tie">0.01</float>
+      <float name="tie">0.1</float>
       <str name="fl">*,score</str>
       <str name="sort">score desc, dct_title_sort asc</str>
       <str name="q.alt">*:*</str>
