@@ -4,18 +4,32 @@ require "spec_helper"
 
 RSpec.describe Geoblacklight::BoundingBox do
   describe "#initialize" do
-    it "handles multiple input types as arguments" do
-      expect(described_class.new("1", "1", "1", "1")).to be_an described_class
-      expect(described_class.new(1, 2, 3, 3)).to be_an described_class
-      expect(described_class.new(1.1, 2.1, 3.1, 3.1)).to be_an described_class
+    it "casts string, integer, and float inputs to floats" do
+      from_strings = described_class.new("1", "2", "3", "4")
+      expect([from_strings.west, from_strings.south, from_strings.east, from_strings.north]).to eq([1.0, 2.0, 3.0, 4.0])
+
+      from_ints = described_class.new(1, 2, 3, 3)
+      expect([from_ints.west, from_ints.south, from_ints.east, from_ints.north]).to eq([1.0, 2.0, 3.0, 3.0])
+
+      from_floats = described_class.new(1.1, 2.1, 3.1, 3.1)
+      expect([from_floats.west, from_floats.south, from_floats.east, from_floats.north]).to eq([1.1, 2.1, 3.1, 3.1])
+    end
+
+    it "raises WrongBoundingBoxFormat for non-numeric or non-finite coordinates" do
+      expect { described_class.new("west", -80, 120, 70) }.to raise_error(Geoblacklight::Exceptions::WrongBoundingBoxFormat)
+      expect { described_class.new(nil, -80, 120, 70) }.to raise_error(Geoblacklight::Exceptions::WrongBoundingBoxFormat)
+      expect { described_class.new(Float::NAN, -80, 120, 70) }.to raise_error(Geoblacklight::Exceptions::WrongBoundingBoxFormat)
+      expect { described_class.new(Float::INFINITY, -80, 120, 70) }.to raise_error(Geoblacklight::Exceptions::WrongBoundingBoxFormat)
     end
   end
+
   describe "#to_envelope" do
     let(:example_box) { described_class.new(-160, -80, 120, 70) }
     it "creates an envelope syntax version of the bounding box" do
-      expect(example_box.to_envelope).to eq "ENVELOPE(-160, 120, 70, -80)"
+      expect(example_box.to_envelope).to eq "ENVELOPE(-160.0, 120.0, 70.0, -80.0)"
     end
   end
+
   describe "#to_geojson" do
     let(:example_box) { described_class.new(-160, -80, 120, 70) }
 
@@ -32,6 +46,7 @@ RSpec.describe Geoblacklight::BoundingBox do
       )
     end
   end
+
   describe "#to_decimal_degrees" do
     it "rounds each coordinate to three decimal places with a degree symbol and hemisphere" do
       box = described_class.new(-18.97461025478958, 10.024127812187103, 25.1236, 40.0004)
@@ -62,20 +77,44 @@ RSpec.describe Geoblacklight::BoundingBox do
       box = described_class.new(-100.4, 10, 25.6, 40)
       expect(box.to_decimal_degrees(precision: 0)).to eq "100°W 10°N 26°E 40°N"
     end
-
-    it "falls back to the Solr rectangle syntax for non-numeric coordinates" do
-      box = described_class.new("west", "-80", "120", "70")
-      expect(box.to_decimal_degrees).to eq "west -80 120 70"
-    end
   end
+
   describe "#from_rectangle" do
     let(:example_box) { described_class.from_rectangle("-160 -80 120 70") }
     it "parses and creates a Geoblacklight::BoundingBox from a Solr lat-lon" do
       expect(example_box).to be_an described_class
-      expect(example_box.to_envelope).to eq "ENVELOPE(-160, 120, 70, -80)"
+      expect(example_box.to_envelope).to eq "ENVELOPE(-160.0, 120.0, 70.0, -80.0)"
     end
-    it "checks for valididity" do
+
+    it "checks for validity" do
       expect { described_class.from_rectangle("-160 -80 120") }.to raise_error Geoblacklight::Exceptions::WrongBoundingBoxFormat
+      expect { described_class.from_rectangle("west -80 120 70") }.to raise_error Geoblacklight::Exceptions::WrongBoundingBoxFormat
+    end
+  end
+
+  describe "antimeridian splitting and spherical area helpers" do
+    it "returns a single segment for standard bounding boxes" do
+      box = described_class.new(-124.4, 32.55, -114.2, 42.0)
+      expect(box.antimeridian_segments).to eq([[-124.4, -114.2, 42.0, 32.55]])
+    end
+
+    it "splits antimeridian-crossing bounding boxes into two segments" do
+      box = described_class.new(150.0, -20.0, -140.0, 50.0)
+      expect(box.antimeridian_segments).to eq([
+        [150.0, 180.0, 50.0, -20.0],
+        [-180.0, -140.0, 50.0, -20.0]
+      ])
+    end
+
+    it "computes spherical area units accurately for standard and antimeridian boxes" do
+      standard = described_class.new(0, 0, 10, 30)
+      expect(standard.spherical_area_units).to be_within(1e-9).of(10.0 * Math.sin(30.0 * Math::PI / 180.0))
+
+      antimeridian = described_class.new(170, 0, -170, 30)
+      expect(antimeridian.spherical_area_units).to be_within(1e-9).of(20.0 * Math.sin(30.0 * Math::PI / 180.0))
+
+      point = described_class.new(-120, 35, -120, 35)
+      expect(point.spherical_area_units).to eq(0.0)
     end
   end
 end
